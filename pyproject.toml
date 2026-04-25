@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "circuitbreaker"
+version = "0.1.0"
+description = "Circuit-level concept erasure for rectified-flow text-to-image transformers (FLUX MMDiT)."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Anonymous" }]
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.5",
+    "numpy",
+    "scipy",
+    "einops",
+    "tqdm",
+    "pyyaml",
+    "omegaconf",
+    "safetensors",
+    "huggingface_hub",
+    "diffusers>=0.32.0",
+    "transformers>=4.46",
+    "accelerate>=1.1",
+    "sentencepiece",
+    "protobuf",
+    "open_clip_torch",
+    "ftfy",
+    "regex",
+    "pillow",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+dev = ["pytest", "wandb", "matplotlib", "pandas"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,29 @@
+sae:
+  arch: topk        # topk | batchtopk | jumprelu
+  d_model: 3072
+  expansion: 16     # 8 or 16
+  k: 64             # 32, 64, or 128 (only for topk/batchtopk)
+  jumprelu_threshold_init: 0.02   # only for jumprelu
+  l1_coef: 1.0e-3
+  l0_coef: 0.0      # disabled by default for topk; > 0 for jumprelu
+  aux_k: 256        # AuxK dead-feature revival
+  aux_k_coef: 1.0/32
+  decoder_init: kaiming_decoder_unit_norm
+  encoder_init: tied_to_decoder_T
+  bias_init: zeros
+  normalize_decoder: true
+
+train:
+  batch_size: 4096            # token batch (image latents flattened by H*W*B)
+  lr: 3.0e-4
+  weight_decay: 0.0
+  betas: [0.9, 0.999]
+  warmup_steps: 500
+  total_steps: 50000
+  grad_clip: 1.0
+  bf16: true
+  shuffle_buffer: 16384
+  log_every: 50
+  ckpt_every: 5000
+  resample_dead_every: 5000
+  dead_feature_window: 12500

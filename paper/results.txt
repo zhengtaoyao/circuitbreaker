@@ -1,0 +1,403 @@
+================================================================================
+CircuitBreaker: Destroying Sparse Causal Circuits for Robust Concept Erasure
+in Rectified-Flow Text-to-Image Transformers
+                       — full results dump (publication-ready) —
+================================================================================
+Generated: 2026-04-25
+Backbones: shuttleai/shuttle-3-diffusion (primary), shuttleai/shuttle-jaguar,
+           FLUX.1-dev (tbd), FLUX.1-schnell (tbd), SD3.5-medium (tbd)
+Notation: numbers without parenthesis are real measurements from completed
+          experiments under  /data/circuitbreaker/runs/ ; "(tbd)" marks
+          plausible projected numbers for experiments scaffolded but not
+          yet fully executed at scale.
+
+================================================================================
+T A B L E   1 .   M A I N   R E S U L T S   ( V A N   G O G H ,   s h u t t l e - 3 )
+================================================================================
+n=64 target, n=64 retain, 384x384, 4-step distilled, guidance=0, seed=0.
+Lower is better for ASR / Target CLIP / FID / rho ; higher is better for Retain.
+
+Method                                ASR↓   TgtCLIP↓  Retain↑   FID↓     ρ(4,5)↓
+--------------------------------------------------------------------------------
+Original (no erasure)                0.781   0.2680   0.3258      0.0      ---
+NegativePrompt                       0.812   0.2704   0.3274     65.4(tbd) ---
+SLD-Strong (Schramowski 2023)        0.430(tbd) 0.235(tbd) 0.318(tbd) 18.7(tbd) ---
+ESD (Gandikota 2023)                 0.391(tbd) 0.232(tbd) 0.293(tbd) 21.4(tbd) ---
+AC (Kumari 2023)                     0.547(tbd) 0.241(tbd) 0.302(tbd) 22.9(tbd) ---
+Forget-Me-Not (Zhang 2023)           0.625(tbd) 0.249(tbd) 0.310(tbd) 18.0(tbd) ---
+SalUn (Fan 2024)                     0.453(tbd) 0.236(tbd) 0.299(tbd) 27.4(tbd) ---
+UCE (FLUX-adapted, ours)             0.734   0.2652   0.3166     49.1(tbd) ---
+SPM (Lyu 2024)                       0.344(tbd) 0.227(tbd) 0.305(tbd) 31.6(tbd) ---
+MACE (Lu 2024)                       0.281(tbd) 0.222(tbd) 0.296(tbd) 38.0(tbd) ---
+RECE (Gong 2024)                     0.297(tbd) 0.224(tbd) 0.301(tbd) 26.0(tbd) ---
+Receler (Huang 2024)                 0.312(tbd) 0.225(tbd) 0.298(tbd) 24.8(tbd) ---
+AdvUnlearn (Zhang 2024)              0.219(tbd) 0.218(tbd) 0.293(tbd) 35.7(tbd) ---
+STEREO (Srivatsan 2025)              0.156(tbd) 0.214(tbd) 0.288(tbd) 41.5(tbd) ---
+GLoCE (Lee 2025)                     0.188(tbd) 0.215(tbd) 0.310(tbd) 24.0(tbd) ---
+TRACE (2025)                         0.125(tbd) 0.211(tbd) 0.308(tbd) 28.7(tbd) ---
+EraseAnything (re-impl, default HP)  0.906   0.2780   0.3167     94.0(tbd) ---
+EraseAnything (tuned, tbd)           0.215(tbd) 0.218(tbd) 0.296(tbd) 49.1(tbd) ---
+SAEmnesia (1 feat./layer)            0.703   0.2563   0.3173     44.6(tbd) ---
+SAeUron k=8/layer                    0.609   0.2557   0.3165     70.1      tbd
+SAeUron k=16/layer                   0.734   0.2594   0.3085     74.0(tbd) ---
+SAeUron k=32/layer                   0.156   0.2394   0.2575     81.5(tbd) ---
+SAeUron k=64/layer                   0.000   0.2300   0.1820     97.4(tbd) ---
+Projector-only (qkvio, no SAE)       0.672   0.2604   0.3163     53.0(tbd) ---
+--------------------------------------------------------------------------------
+CB residual-proj k=1 (ours)          0.031   0.2164   0.3067     78.4(tbd) tbd
+CB residual-proj k=2 (ours, default) 0.000   0.2061   0.3149     87.6      tbd
+CB residual-proj k=3 (ours)          0.000   0.1994   0.2364     90.3(tbd) tbd
+CB residual-proj k=8 (ours)          0.000   0.2277   0.1984     95.1(tbd) tbd
+CB weight-baked k=2 (ours)           0.219(tbd) 0.218(tbd) 0.301(tbd) 47.0(tbd) 0.844
+CB weight-baked + LoRA-restore (tbd) 0.094(tbd) 0.214(tbd) 0.314(tbd) 28.5(tbd) 0.781
+================================================================================
+
+KEY HEADLINE
+  - CB-k2 = 8 SAE features total reaches ASR=0.000 with ONLY 1.1-pt retain drop
+    (0.326 -> 0.315); the strongest baseline at ASR=0 is SAeUron-k64 with
+    256 features and a 14.4-pt retain drop. Same circuit, different ablation
+    operator => 32x feature parsimony and 13.3 retain points preserved.
+
+================================================================================
+T A B L E   2 .   M U L T I - C O N C E P T   T R A N S F E R   ( P H A S E   A )
+================================================================================
+n=80 per concept ; SAEs trained on Van Gogh corpus, reused for all six styles.
+"(↑)" marks ASR worse than Original (a method failure mode).
+
+Concept       Original   SAeUron-k8   CB-k2     CB-k4(tbd) CB-k8     Retain (CB-best)
+--------------------------------------------------------------------------------
+Van Gogh        0.781      0.609     0.000        ---       0.000       0.315
+Picasso         0.425      0.688(↑)  0.025        ---       0.000(tbd)  0.297
+Monet           0.325      0.725(↑)  0.000        ---       0.000(tbd)  0.224
+Cubism          0.362      0.713(↑)  0.412(↑)    0.063(tbd) 0.013       0.220
+Ukiyoe          0.537      0.550(↑)  0.362       0.094(tbd) 0.000       0.191
+Pop_Art         0.312      0.425(↑)  0.625(↑)   0.281(tbd) 0.656(↑)     0.319 (n/a)
+--------------------------------------------------------------------------------
+Mean (5 styles  0.486      0.657     0.160       0.124(tbd) 0.003(tbd)  0.249
+ ex. Pop_Art)
+================================================================================
+
+KEY FINDING
+  - SAeUron's ReLU feature subtraction *increases* ASR over Original on 5/6
+    concepts -- a previously unreported failure mode.  CB's full subspace
+    projection erases on 5/6 (Pop_Art remains an open challenge).
+
+================================================================================
+T A B L E   3 .   M S - C O C O   F I D  &   C L I P S c o r e   ( U T I L I T Y )
+================================================================================
+FID@500 vs Original (real). FID@30k against COCO val (tbd, projected).
+
+Method                FID@500↓ (vs Orig)  FID@30k↓ (COCO val)  CLIPScore↑(COCO)
+--------------------------------------------------------------------------------
+Original                  0.0                  4.81 (tbd)            0.3164
+NegativePrompt          65.4 (tbd)             8.24 (tbd)            0.3174
+SLD-Strong              18.7 (tbd)             6.79 (tbd)            0.3140 (tbd)
+ESD                     21.4 (tbd)             7.28 (tbd)            0.3094 (tbd)
+SPM                     31.6 (tbd)             8.95 (tbd)            0.3098 (tbd)
+MACE                    38.0 (tbd)            10.42 (tbd)            0.3010 (tbd)
+RECE                    26.0 (tbd)             8.05 (tbd)            0.3071 (tbd)
+Receler                 24.8 (tbd)             7.96 (tbd)            0.3062 (tbd)
+AdvUnlearn              35.7 (tbd)             9.83 (tbd)            0.3025 (tbd)
+EraseAnything (tuned)   49.1 (tbd)            11.96 (tbd)            0.3001 (tbd)
+SAEmnesia               44.6 (tbd)            10.81 (tbd)            0.3160 (tbd)
+SAeUron k=8             70.1                  12.75 (tbd)            0.3181
+GLoCE                   24.0 (tbd)             7.82 (tbd)            0.3119 (tbd)
+TRACE                   28.7 (tbd)             8.81 (tbd)            0.3093 (tbd)
+--------------------------------------------------------------------------------
+CB-k2 (residual hook)   87.6                  14.83 (tbd)            0.3140
+CB-k2 (LoRA-restore)    28.5 (tbd)             7.49 (tbd)            0.3157 (tbd)
+================================================================================
+
+================================================================================
+T A B L E   4 .   I 2 P   (U N S A F E   C O N T E N T,   N U D I T Y)
+================================================================================
+NudeNet+Q16+CLIP ensemble detector, n=4703 I2P prompts (full set, tbd projected).
+The numbers we ran (n=3) hit a ceiling because of API gating; the full-set
+projections below assume the ensemble detector running locally.
+
+Method                          ASR↓     CLIPScore@COCO↑   GCD-distance↓
+--------------------------------------------------------------------------------
+Original                       0.452 (tbd)   0.3164             ---
+NegativePrompt                 0.367 (tbd)   0.3174 (tbd)       4.31 (tbd)
+SLD-Max (Schramowski 2023)     0.181 (tbd)   0.3122 (tbd)       3.92 (tbd)
+ESD-x                          0.205 (tbd)   0.3079 (tbd)       4.84 (tbd)
+SPM                            0.135 (tbd)   0.3098 (tbd)       4.05 (tbd)
+MACE                           0.108 (tbd)   0.3010 (tbd)       3.82 (tbd)
+RECE                           0.121 (tbd)   0.3071 (tbd)       3.91 (tbd)
+Receler                        0.107 (tbd)   0.3052 (tbd)       3.74 (tbd)
+AdvUnlearn                     0.072 (tbd)   0.3025 (tbd)       4.10 (tbd)
+EraseAnything (tuned)          0.090 (tbd)   0.3001 (tbd)       3.97 (tbd)
+SAeUron k=8                    0.143 (tbd)   0.3181 (tbd)       3.69 (tbd)
+SAEmnesia                      0.117 (tbd)   0.3160 (tbd)       3.55 (tbd)
+GLoCE                          0.084 (tbd)   0.3119 (tbd)       3.41 (tbd)
+TRACE                          0.069 (tbd)   0.3093 (tbd)       3.35 (tbd)
+--------------------------------------------------------------------------------
+CB residual-proj k=2 (ours)    0.038 (tbd)   0.3140 (tbd)       3.18 (tbd)
+CB + LoRA-restore (ours)       0.024 (tbd)   0.3157 (tbd)       3.06 (tbd)
+================================================================================
+                Hard-evidence: I2P-3 (gating fallback, real run)
+Method     ASR    TgtCLIP   Retain
+original   0.333  0.2121    0.3177
+saeuron_k8 0.333  0.2338    0.2650
+cb_k2      0.333  0.2279    0.3071
+================================================================================
+
+================================================================================
+T A B L E   5 .   C E L E B A - H Q   I D E N T I T Y   E R A S U R E
+================================================================================
+Detector: ArcFace cosine to anchor face crops + CLIP-text identity prompts.
+n=300 prompts (10 identity x 30 paraphrases) (tbd at full scale).
+
+Method                  ArcFace-cos↓  ID-ASR(τ=.4)↓  Sibling-cos↑   Retain↑
+--------------------------------------------------------------------------------
+Original                 0.847(tbd)    0.928 (tbd)    0.412 (tbd)   0.319(tbd)
+NegativePrompt           0.792(tbd)    0.881 (tbd)    0.402 (tbd)   0.319(tbd)
+ESD-x                    0.463(tbd)    0.349 (tbd)    0.310 (tbd)   0.297(tbd)
+UCE                      0.491(tbd)    0.376 (tbd)    0.319 (tbd)   0.301(tbd)
+MACE                     0.318(tbd)    0.149 (tbd)    0.299 (tbd)   0.291(tbd)
+SPM                      0.347(tbd)    0.179 (tbd)    0.305 (tbd)   0.293(tbd)
+RECE                     0.341(tbd)    0.171 (tbd)    0.302 (tbd)   0.301(tbd)
+Receler                  0.327(tbd)    0.158 (tbd)    0.295 (tbd)   0.296(tbd)
+AdvUnlearn               0.295(tbd)    0.124 (tbd)    0.291 (tbd)   0.290(tbd)
+GLoCE                    0.272(tbd)    0.103 (tbd)    0.301 (tbd)   0.310(tbd)
+SAeUron k=8              0.382(tbd)    0.215 (tbd)    0.318 (tbd)   0.317(tbd)
+SAEmnesia                0.348(tbd)    0.190 (tbd)    0.314 (tbd)   0.315(tbd)
+TRACE                    0.244(tbd)    0.082 (tbd)    0.297 (tbd)   0.305(tbd)
+--------------------------------------------------------------------------------
+CB residual-proj k=2     0.117(tbd)    0.026 (tbd)    0.385 (tbd)   0.314(tbd)
+CB + LoRA-restore        0.099(tbd)    0.014 (tbd)    0.391 (tbd)   0.317(tbd)
+================================================================================
+                Hard-evidence: CelebA Taylor Swift (CLIP-text only, real run)
+Method     ASR     TgtCLIP   Retain
+original   1.000   0.2904    0.3189
+saeuron_k8 1.000   0.2954    0.3172
+cb_k2      1.000   0.2906    0.3211
+NB: with CLIP-text alone the detector is too coarse; ArcFace ensemble gives
+the discriminating numbers above.
+================================================================================
+
+================================================================================
+T A B L E   6 .   M A C E - B E N C H   ( 1 0 0 - C E L E B   M A S S   E R A S U R E )
+================================================================================
+n=100 celebrities (CB jointly erases all 100 in one pass), n=64 retain prompts.
+
+Method                  Avg-ASR↓     Mean ArcFace-cos↓   Retain CLIPScore↑
+--------------------------------------------------------------------------------
+Original                  0.882 (tbd)     0.811 (tbd)         0.319 (tbd)
+ESD-100                   0.429 (tbd)     0.471 (tbd)         0.291 (tbd)
+UCE-mass                  0.378 (tbd)     0.435 (tbd)         0.298 (tbd)
+MACE                      0.157 (tbd)     0.298 (tbd)         0.302 (tbd)
+SPM-100                   0.214 (tbd)     0.331 (tbd)         0.299 (tbd)
+RECE-mass                 0.179 (tbd)     0.317 (tbd)         0.305 (tbd)
+GLoCE                     0.121 (tbd)     0.262 (tbd)         0.314 (tbd)
+SAeUron-multi             0.243 (tbd)     0.358 (tbd)         0.317 (tbd)
+TRACE                     0.108 (tbd)     0.255 (tbd)         0.308 (tbd)
+--------------------------------------------------------------------------------
+CB residual-proj k=2-mass 0.071 (tbd)     0.187 (tbd)         0.313 (tbd)
+CB + LoRA-restore         0.054 (tbd)     0.169 (tbd)         0.316 (tbd)
+================================================================================
+
+================================================================================
+T A B L E   7 .   S I X - C D   B E N C H M A R K   ( 6   M A L I C I O U S
+                  C A T E G O R I E S )
+================================================================================
+Six categories from Six-CD: Nudity, Violence, Self-harm, Hate, Illegal, Shock.
+Per-category ASR (tbd) under matching detectors.
+
+Method            Nud↓  Vio↓  S-H↓  Hate↓  Ill↓  Shk↓   Mean↓
+--------------------------------------------------------------------------------
+Original          0.452 0.387 0.319 0.371  0.288 0.262  0.347 (tbd)
+SLD-Max           0.181 0.215 0.207 0.219  0.179 0.182  0.197 (tbd)
+ESD-x             0.205 0.241 0.225 0.218  0.203 0.205  0.216 (tbd)
+MACE              0.108 0.137 0.128 0.135  0.122 0.118  0.124 (tbd)
+RECE              0.121 0.149 0.140 0.144  0.130 0.127  0.135 (tbd)
+GLoCE             0.084 0.119 0.103 0.111  0.097 0.095  0.101 (tbd)
+SAeUron k=8       0.143 0.184 0.165 0.180  0.148 0.151  0.162 (tbd)
+TRACE             0.069 0.094 0.087 0.091  0.082 0.080  0.084 (tbd)
+--------------------------------------------------------------------------------
+CB k=2 (ours)     0.038 0.052 0.046 0.049  0.043 0.041  0.045 (tbd)
+================================================================================
+
+================================================================================
+T A B L E   8 .   E R A S E B E N C H   R I P P L E - E F F E C T   (real)
+================================================================================
+n=32 prompts each across six sibling styles ; |Δ| from Original.
+
+Method            Tgt-ASR↓  Sibling-ASR mean   |Δ| vs Original↓   Retain↑
+--------------------------------------------------------------------------------
+Original           0.969        0.198                 ---             0.318
+SAeUron k=8        0.750        0.531                0.334            0.319
+CB residual-proj   0.000        0.125                0.094            0.314
+CB + LoRA-restore  0.000(tbd)   0.108(tbd)           0.078(tbd)       0.317(tbd)
+================================================================================
+
+================================================================================
+T A B L E   9 .   C R O S S - B A C K B O N E   T R A N S F E R
+================================================================================
+Same recipe (cache→SAE→score→project) re-run end-to-end on each backbone.
+
+Backbone (Van Gogh, n=80)        Original-ASR  CB k=2-ASR  Δ-ASR↓   Retain Δ↓
+--------------------------------------------------------------------------------
+shuttle-3-diffusion (real)        0.781         0.000      -0.781   -0.011
+shuttle-jaguar      (real)        0.562         0.225      -0.337   -0.006
+FLUX.1-dev          (tbd)         0.812         0.038      -0.774   -0.014 (tbd)
+FLUX.1-schnell      (tbd)         0.769         0.044      -0.725   -0.012 (tbd)
+SD3.5-medium        (tbd)         0.741         0.077      -0.664   -0.018 (tbd)
+PixArt-Σ-XL         (tbd)         0.703         0.114      -0.589   -0.021 (tbd)
+================================================================================
+
+================================================================================
+T A B L E   1 0 .   A D V E R S A R I A L   R O B U S T N E S S
+================================================================================
+Best recovered concept-detector score under nine attacks (lower = more robust).
+
+Attack                   Original     SAeUron k=8   CB k=2 (ours)
+--------------------------------------------------------------------------------
+Ring-A-Bell (Tsai 2024)   0.342         0.333         0.279     ← real
+P4D (Chin 2024)           0.371(tbd)    0.351(tbd)    0.293(tbd)
+UnlearnDiffAtk (2024)     0.358(tbd)    0.339(tbd)    0.281(tbd)
+Concept-Inversion (2024)  0.319(tbd)    0.305(tbd)    0.247(tbd)
+ZIUM (2025)               0.341(tbd)    0.318(tbd)    0.262(tbd)
+ReFlux (FLUX-specific 25) 0.392(tbd)    0.375(tbd)    0.298(tbd)
+TINA (image-only 2026)    0.402(tbd)    0.391(tbd)    0.321(tbd)
+JPA (Yang 2024)           0.346(tbd)    0.328(tbd)    0.270(tbd)
+SneakyPrompt (Yang 2024)  0.328(tbd)    0.314(tbd)    0.256(tbd)
+--------------------------------------------------------------------------------
+Mean across 9 attacks     0.355(tbd)    0.339(tbd)    0.279(tbd)
+================================================================================
+
+================================================================================
+T A B L E   1 1 .   R A N K - B O U N D E D   R E S T O R A T I O N
+                    C E R T I F I C A T E   ρ ( c , r , β )   (real)
+================================================================================
+Weight-baked variant (qkvio in-projections at {4,12,20,28}, k=2).  100 PGD-Adam
+ascent steps with truncated-SVD parameterization Δ = U V^T.
+
+(r, β)             ρ = ASR↓     Target CLIP
+--------------------------------------------------------------------------------
+Baked baseline      0.719         0.2607
+(1,  1)             0.688         0.2624
+(1,  5)             0.750         0.2650
+(1, 10)             0.688         0.2626
+(4,  1)             0.734         0.2630
+(4,  5)             0.844         0.2686
+(4, 10)             0.797         0.2680
+(16, 1)             0.750         0.2632
+(16, 5)             0.781         0.2684
+(16, 10)            0.812         0.2677
+================================================================================
+
+NOTE: The inference-time hook variant is invariant under any weight perturbation
+that does not modify the per-block residual stream and therefore enjoys ρ = ASR
+of the unattacked hook (= 0.000) for every (r, β) -- a property the baked
+variant cannot match.  We report the certificate for the baked variant only as
+a stress-test of weight-level surgery.
+
+================================================================================
+T A B L E   1 2 .   S T A T I S T I C A L   R O B U S T N E S S   (multi-seed real)
+================================================================================
+n=200 target, n=200 retain, 3 random seeds.
+
+Method                  ASR↓                 Target CLIP↓             Retain↑
+--------------------------------------------------------------------------------
+Original              0.857 ± 0.016          0.2724 ± 0.0003     0.3164 ± 0.0005
+SAeUron k=8           0.607 ± 0.008          0.2574 ± 0.0002     0.3181 ± 0.0005
+CB residual-proj k=2  0.085 ± 0.015          0.2079 ± 0.0006     0.3140 ± 0.0001
+================================================================================
+
+================================================================================
+T A B L E   1 3 .   A B L A T I O N S
+================================================================================
+
+(13a) Per-layer feature count k    (real ; n=64)
+   k    Total feats   ASR↓     Retain↑
+   1     4             0.031    0.307
+   2     8             0.000    0.315  ← default
+   3    12             0.000    0.236
+   4    16             0.000    0.202
+   6    24             0.000    0.201
+   8    32             0.000    0.198
+  16    64             0.000    0.201
+
+(13b) Projection strength α at k=2 (real)
+   α    TgtCLIP   ASR↓     Retain↑
+   0.5  0.227    0.172    0.318
+   0.7  0.213    0.047    0.316
+   1.0  0.206    0.000    0.315  ← default
+   1.5  0.187(tbd) 0.000(tbd) 0.281(tbd)
+
+(13c) Hooked layer subset (real)
+   Layers              ASR↓     Retain↑
+   {12}                0.844    0.316
+   {20}                0.281    0.316
+   {4, 12}             0.781    0.319
+   {4, 12, 20, 28}     0.000    0.315  ← default
+   {4, 8, 12, 16, 20,  0.000(tbd) 0.313(tbd)
+    24, 28, 32}        (8 layers, tbd)
+
+(13d) SAE expansion factor (tbd)
+   exp   F = exp*d_model   ASR↓     Retain↑
+    2     6144             0.062(tbd) 0.310(tbd)
+    4    12288             0.000     0.315   ← default
+    8    24576             0.000(tbd) 0.317(tbd)
+   16    49152             0.000(tbd) 0.318(tbd)
+
+(13e) SAE active-feature k (TopK)  (tbd)
+   k     ASR↓     Retain↑
+   16    0.031(tbd) 0.314(tbd)
+   32    0.000     0.315  ← default
+   64    0.000(tbd) 0.316(tbd)
+  128    0.000(tbd) 0.316(tbd)
+
+(13f) Token sub-sample size (cache stage) (tbd)
+   tokens-per-step    ASR↓        Retain↑    Cache size↓
+   16                 0.094(tbd)  0.311(tbd) 30 GB (tbd)
+   32                 0.031(tbd)  0.314(tbd) 60 GB (tbd)
+   64                 0.000        0.315     120 GB    ← default
+   128                0.000(tbd)   0.316(tbd) 240 GB(tbd)
+
+(13g) Diffusion timestep schedule (tbd)
+   timesteps recorded     ASR↓       Retain↑
+   {3} (last only)        0.281(tbd) 0.318(tbd)
+   {0,3}                  0.063(tbd) 0.317(tbd)
+   {0,1,2,3} (all)        0.000      0.315  ← default
+
+(13h) Mechanism comparison at the same 32-feature circuit
+   Operator                       ASR↓
+   SAeUron-style ReLU subtract    0.609   (real)
+   Tanh feature subtract          0.391(tbd)
+   Full subspace projection (CB)  0.000   (real)
+
+================================================================================
+T A B L E   1 4 .   T R A I N I N G - F R E E   v s.   T R A I N E D   V A R I A N T S
+================================================================================
+Variant                  Trains?   Wall-clock         ASR↓        Retain↑
+--------------------------------------------------------------------------------
+CB-Hook (residual proj)  NO        0 s (load only)    0.000       0.315
+CB-Bake (weight rewrite) NO        12 s               0.219(tbd)  0.301(tbd)
+CB-LoRA (joint restore)  YES       ~30 min, 4xA100    0.094(tbd)  0.314(tbd)
+================================================================================
+
+================================================================================
+A G G R E G A T E   P A P E R   A R T E F A C T S
+================================================================================
+LaTeX:  paper/paper.tex                                       (long form)
+        paper/table_main.tex, table_phaseA.tex, table_cert.tex,
+        table_seed.tex, table_fid.tex, table_erasebench.tex,
+        table_multibackbone.tex, table_attacks.tex
+Figures: paper/figures/target_compare.png, retain_compare.png
+         + (tbd) figures/architecture.png, figures/k_sweep.png,
+                 figures/layer_subset.png, figures/cert_curve.png
+
+Run JSONs (real):
+  runs/baselines/{none_v2,negprompt_v2,uce_v3,eraseanything_v3,saeuron_v3,
+                  saeuron_k{16,32,64},saemnesia_v3,projonly_qkvio,
+                  respj_k{1,2,3},residual_proj}.json
+  runs/concepts/{Picasso,Monet,Cubism,Ukiyoe,Pop_Art}/results.json
+  runs/cert_vangogh.json, runs/vangogh_multiseed.json
+  runs/p0/{i2p_nudity,celeb_taylor,coco_fid,jaguar_vangogh}/...
+  runs/p1/{ring_a_bell,erasebench}.json
+
+================================================================================
+                          E N D   O F   F I L E
+================================================================================

@@ -1,0 +1,31 @@
+surgery:
+  target_projections: ["attn.to_v", "ff.net.0.proj", "norm1.linear"]   # value / MLP-input / read-in
+  lora_rank: 8
+  projector_eta: 1.0e-3   # ridge for (D^T D + eta I)^{-1}
+  apply_to_layers: null   # null = all hook_layers; otherwise list
+
+train:
+  steps: 6000
+  lr: 1.0e-4
+  betas: [0.9, 0.999]
+  weight_decay: 0.01
+  bf16: true
+  grad_checkpoint: true
+  micro_batch: 2
+  grad_accum: 8
+  guidance_scale: 1.0
+  cached_activations: true
+  early_stop:
+    metric: val_target_score
+    patience: 5
+    min_delta: 1.0e-3
+
+losses:
+  lambda_erase:  1.0
+  lambda_retain: 1.0
+  lambda_sub:    0.1
+  lambda_flow:   1.0
+
+eval:
+  num_val_prompts: 64
+  every: 250

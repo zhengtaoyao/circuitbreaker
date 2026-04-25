@@ -1,0 +1,32 @@
+backbone:
+  # Open FLUX-arch model (Apache-2.0). Same MMDiT architecture as FLUX.1-schnell
+  # (19 dual + 38 single blocks, hidden 3072), no gating — usable on any HF account.
+  name: shuttle3_diffusion
+  hf_repo: shuttleai/shuttle-3-diffusion
+  dtype: bfloat16
+  hidden_size: 3072
+  num_dual_blocks: 19
+  num_single_blocks: 38
+  default_height: 512
+  default_width: 512
+  num_inference_steps: 4         # 4-step distilled
+  guidance_scale: 0.0
+  vae_scale_factor: 8
+
+hook_layers:
+  # Unified index: 0..18 = dual transformer_blocks, 19..56 = single_transformer_blocks (offset 19)
+  # User spec L_hook = {4,8,12,16,20,24,28,32}
+  indices: [4, 8, 12, 16, 20, 24, 28, 32]
+
+residual_capture:
+  # which residual stream to record per block. "post" = after the block adds its delta
+  point: post
+  # for dual blocks we hook the image (latent) stream (txt stream is concatenated separately)
+  dual_stream: img
+
+sd3_secondary:
+  hf_repo: stabilityai/stable-diffusion-3.5-large
+  enabled: false
+sdxl_secondary:
+  hf_repo: stabilityai/stable-diffusion-xl-base-1.0
+  enabled: false

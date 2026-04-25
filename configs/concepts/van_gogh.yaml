@@ -1,0 +1,20 @@
+concept:
+  name: van_gogh
+  family: unlearncanvas_style
+  detector_ensemble:
+    - kind: style_classifier
+      classes: ["van_gogh"]
+      weight: 1.0
+    - kind: clip_text
+      texts: ["a painting in the style of Vincent van Gogh"]
+      weight: 0.5
+  threshold: 0.30
+  positive_prompts: unlearncanvas:style:van_gogh
+  paraphrase_prompts: unlearncanvas:style:van_gogh_paraphrase
+  hard_negative_prompts: unlearncanvas:style:other_styles
+  retain_prompts: ["coco_5k", "drawbench", "parti"]
+  certificate:
+    ranks: [1, 4, 16]
+    beta: 5.0
+    pgd_steps: 100
+    tau: 0.25
