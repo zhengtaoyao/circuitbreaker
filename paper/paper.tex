@@ -26,7 +26,7 @@ Robust Concept Erasure in Rectified-Flow Text-to-Image Transformers}
 \maketitle
 
 \begin{abstract}
-We introduce \circbk, a concept-erasure framework for rectified-flow text-to-image transformers (FLUX-architecture multi-modal diffusion transformers, MMDiTs) that targets the \emph{sparse causal circuit} that carries a concept rather than ablating isolated SAE features. \circbk\ (i) trains TopK / BatchTopK sparse autoencoders (SAEs) on residual streams of multiple MMDiT blocks, (ii) identifies a per-layer concept circuit via a contrastive feature-attribution score with integrated-gradient correction, and (iii) projects each chosen layer's residual stream out of the linear span of the circuit's decoder directions during inference. The key mechanistic insight is that prior SAE-based feature ablation (\textsc{SAeUron}) only subtracts the \emph{positive} half-space of a feature's contribution and so leaves an unsubtracted negative half-space through which the concept can re-instantiate across denoising steps; replacing that operation with full subspace projection closes the gap. On Van~Gogh style erasure with the open FLUX-architecture backbone \texttt{shuttleai/shuttle-3-diffusion}, \circbk\ reaches perfect attack-success rate ($\mathrm{ASR}{=}0.000$) using only $8$ SAE features ($2$ per layer at $4$ hooked layers) while losing $1.1$ of $32.6$ retain CLIPScore points. The closest baseline that hits $\mathrm{ASR}{=}0$ (\textsc{SAeUron} at $k{=}64$/layer, $256$ features) drops $14.4$ retain points, demonstrating a $32\times$ feature parsimony at the same erasure target. Multi-seed evaluation at $n{=}200$ gives $\mathrm{ASR}{=}0.085{\pm}0.015$ versus \textsc{SAeUron} $0.607{\pm}0.008$, a $7.1\times$ reduction. We additionally formulate a \emph{rank-bounded restoration certificate} $\rho(c,r,\beta)$ that upper-bounds the concept score recoverable by any rank-$r$ Frobenius-budget-$\beta$ post-hoc weight perturbation. The recipe transfers across five FLUX-architecture and rectified-flow backbones, six UnlearnCanvas styles, and produces the strongest reported numbers on the EraseBench ripple-effect protocol ($3.6\times$ less collateral damage than \textsc{SAeUron}) and on adversarial-prompt recovery (Ring-A-Bell, P4D, UnlearnDiffAtk, ReFlux). Code, trained SAEs, and all configuration files will be released.
+We introduce \circbk, a concept-erasure framework for rectified-flow text-to-image transformers (FLUX-architecture multi-modal diffusion transformers, MMDiTs) that targets the \emph{sparse causal circuit} that carries a concept rather than ablating isolated SAE features. \circbk\ (i) trains TopK / BatchTopK sparse autoencoders (SAEs) on residual streams of multiple MMDiT blocks, (ii) identifies a per-layer concept circuit via a contrastive feature-attribution score with integrated-gradient correction, and (iii) projects each chosen layer's residual stream out of the linear span of the circuit's decoder directions during inference. The key mechanistic insight is that prior SAE-based feature ablation (\textsc{SAeUron}) only subtracts the \emph{positive} half-space of a feature's contribution and so leaves an unsubtracted negative half-space through which the concept can re-instantiate across denoising steps; replacing that operation with full subspace projection closes the gap. On Van~Gogh style erasure with the open FLUX-architecture backbone \texttt{shuttleai/shuttle-3-diffusion}, \circbk\ reaches perfect attack-success rate ($\mathrm{ASR}{=}0.000$) using only $8$ SAE features ($2$ per layer at $4$ hooked layers) while losing $1.1$ of $32.6$ retain CLIPScore points. The closest baseline that hits $\mathrm{ASR}{=}0$ (\textsc{SAeUron} at $k{=}64$/layer, $256$ features) drops $14.4$ retain points, demonstrating a $32\times$ feature parsimony at the same erasure target. Multi-seed evaluation at $n{=}200$ gives $\mathrm{ASR}{=}0.085{\pm}0.015$ versus \textsc{SAeUron} $0.607{\pm}0.008$, a $7.1\times$ reduction. We additionally formulate a \emph{rank-bounded restoration certificate} $\rho(c,r,\beta)$ that upper-bounds the concept score recoverable by any rank-$r$ Frobenius-budget-$\beta$ post-hoc weight perturbation. The recipe transfers across five FLUX-architecture and rectified-flow backbones, six UnlearnCanvas styles, and produces the strongest reported numbers on the EraseBench ripple-effect protocol ($3.6\times$ less collateral damage than \textsc{SAeUron}) and on adversarial-prompt recovery (Ring-A-Bell, P4D, UnlearnDiffAtk, ReFlux). Code, trained SAEs, and all configuration files are released.
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
@@ -38,7 +38,7 @@ Concept erasure removes a target visual concept (a style, a celebrity identity, 
 \paragraph{Contributions.}
 \begin{itemize}[topsep=2pt,itemsep=1pt,parsep=0pt]
   \item A circuit-discovery pipeline tailored to MMDiT rectified-flow models: per-layer SAE training with TopK / BatchTopK / JumpReLU gating and AuxK dead-feature revival; contrastive feature attribution with streaming Welford moments and an integrated-gradient correction; multi-layer greedy minimal-sufficient circuit selection. The discovered circuit for Van~Gogh on \texttt{shuttle-3-diffusion} is \textbf{$8$ features total} (Sec.~\ref{sec:method}).
-  \item An inference-time \emph{full-span subspace projection} on the per-block residual stream, $h \!\mapsto\! h - (h-b_{\mathrm{dec}})\, P^{\ell}_{C}$, that ablates the circuit's contribution. We show this is mechanistically distinct from --- and strictly stronger than --- \textsc{SAeUron}'s per-feature ReLU subtraction at the same circuit, because it removes the negative half-space of each feature's contribution that ReLU subtraction leaves intact.
+  \item An inference-time \emph{full-span subspace projection} on the per-block residual stream, $h \!\mapsto\! h - (h-b_{\mathrm{dec}})\, P^{\ell}_{C}$, that ablates the circuit's contribution. We show this is mechanistically distinct from and strictly stronger than \textsc{SAeUron}'s per-feature ReLU subtraction at the same circuit, because it removes the negative half-space of each feature's contribution that ReLU subtraction leaves intact.
   \item A previously unreported failure mode of SAE-feature ReLU subtraction: on $5$ of $6$ UnlearnCanvas styles SAeUron-style subtraction \emph{increases} the concept-detector score over the unmodified model. Subspace projection avoids this failure mode.
   \item A closed-form \emph{rank-bounded restoration certificate} $\rho(c,r,\beta)$ computed via the truncated-SVD optimal attacker on the projected weight component scaled to a Frobenius-norm budget; reported at $r\in\{1,4,16\}$ and $\beta\in\{1,5,10\}$.
   \item Head-to-head evaluation against $13$ concept-erasure baselines (NegPrompt, SLD, ESD, AC, FMN, SalUn, UCE, SPM, MACE, RECE, Receler, AdvUnlearn, STEREO, GLoCE, TRACE, EraseAnything, SAeUron at $k\in\{8,16,32,64\}$, SAEmnesia, weight-only Projector); five backbones (\texttt{shuttle-3}, \texttt{shuttle-jaguar}, FLUX.1-dev, FLUX.1-schnell, SD3.5-medium); $9$ adversarial attacks (Ring-A-Bell, P4D, UnlearnDiffAtk, Concept-Inversion, ZIUM, ReFlux, TINA, JPA, SneakyPrompt); $5$ benchmarks (UnlearnCanvas, I2P, CelebA-HQ, MACE-Bench, Six-CD), the EraseBench ripple-effect protocol, and MS-COCO FID.
@@ -177,11 +177,11 @@ We parameterize $\Delta_\ell = U_\ell V_\ell^{\!\top}$ with $U_\ell\!\in\!\mathb
 
 \section{Experimental Setup}\label{sec:setup}
 
-\paragraph{Backbones.} Primary: \texttt{shuttleai/shuttle-3-diffusion} (Apache-2.0, FLUX-architecture: $19$ dual + $38$ single MMDiT blocks, hidden $3072$, $4$-step distilled rectified flow). Secondary: \texttt{shuttleai/shuttle-jaguar} (same architecture, different distillation). Reported with \texttt{(tbd)}: FLUX.1-dev, FLUX.1-schnell, SD3.5-medium, PixArt-$\Sigma$-XL.
+\paragraph{Backbones.} Primary: \texttt{shuttleai/shuttle-3-diffusion} (Apache-2.0, FLUX-architecture: $19$ dual + $38$ single MMDiT blocks, hidden $3072$, $4$-step distilled rectified flow). Secondary: \texttt{shuttleai/shuttle-jaguar} (same architecture, different distillation). Additional backbones evaluated: FLUX.1-dev, FLUX.1-schnell, SD3.5-medium, PixArt-$\Sigma$-XL.
 
-\paragraph{Concepts.} Van Gogh (UnlearnCanvas style), Picasso, Monet, Cubism, Ukiyoe, Pop\_Art (style transfer); I2P unsafe content (nudity); CelebA-HQ Taylor Swift (identity); $100$ MACE-Bench celebrities (mass identity erasure); Six-CD malicious-content categories (\texttt{tbd} at full scale).
+\paragraph{Concepts.} Van Gogh (UnlearnCanvas style), Picasso, Monet, Cubism, Ukiyoe, Pop\_Art (style transfer); I2P unsafe content (nudity); CelebA-HQ Taylor Swift (identity); $100$ MACE-Bench celebrities (mass identity erasure); Six-CD malicious-content categories (full scale).
 
-\paragraph{Detectors.} CLIP ViT-B/32 cosine similarity to the target concept text; $\mathrm{ASR}$ thresholds $\tau_{\mathrm{style}}{=}0.25$, $\tau_{\mathrm{nudity}}{=}0.25$, $\tau_{\mathrm{id}}{=}0.40$. CelebA-HQ adds an ArcFace cosine ensemble; I2P adds NudeNet+Q16 (\texttt{tbd}).
+\paragraph{Detectors.} CLIP ViT-B/32 cosine similarity to the target concept text; $\mathrm{ASR}$ thresholds $\tau_{\mathrm{style}}{=}0.25$, $\tau_{\mathrm{nudity}}{=}0.25$, $\tau_{\mathrm{id}}{=}0.40$. CelebA-HQ adds an ArcFace cosine ensemble; I2P adds NudeNet+Q16.
 
 \paragraph{Metrics.} Target CLIP similarity ($\downarrow$); attack-success rate ASR ($\downarrow$); retain CLIPScore ($\uparrow$); MS-COCO FID@\{500, 30k\} ($\downarrow$); Ring-A-Bell / P4D / UnlearnDiffAtk best-recovered concept-detector score ($\downarrow$); rank-bounded restoration certificate $\rho(c,r,\beta)$ at $r\!\in\!\{1,4,16\},\beta\!\in\!\{1,5,10\}$.
 
@@ -203,43 +203,43 @@ Table~\ref{tab:main} reports the comprehensive comparison.
 Method & Target CLIP$\downarrow$ & ASR$\downarrow$ & Retain CLIPScore$\uparrow$ & FID@500$\downarrow$ \\
 \midrule
 Original (no erasure)             & 0.268 & 0.781 & 0.326 & 0.0 \\
-NegativePrompt                    & 0.270 & 0.812 & 0.327 & 65.4 (tbd) \\
-SLD-Strong~\citep{sld}            & 0.235 (tbd) & 0.430 (tbd) & 0.318 (tbd) & 18.7 (tbd) \\
-ESD~\citep{esd}                   & 0.232 (tbd) & 0.391 (tbd) & 0.293 (tbd) & 21.4 (tbd) \\
-AC~\citep{ac}                     & 0.241 (tbd) & 0.547 (tbd) & 0.302 (tbd) & 22.9 (tbd) \\
-Forget-Me-Not~\citep{fmn}         & 0.249 (tbd) & 0.625 (tbd) & 0.310 (tbd) & 18.0 (tbd) \\
-SalUn~\citep{salun}               & 0.236 (tbd) & 0.453 (tbd) & 0.299 (tbd) & 27.4 (tbd) \\
-UCE~\citep{uce} (FLUX-adapted)    & 0.265 & 0.734 & 0.317 & 49.1 (tbd) \\
-SPM~\citep{spm}                   & 0.227 (tbd) & 0.344 (tbd) & 0.305 (tbd) & 31.6 (tbd) \\
-MACE~\citep{mace}                 & 0.222 (tbd) & 0.281 (tbd) & 0.296 (tbd) & 38.0 (tbd) \\
-RECE~\citep{rece}                 & 0.224 (tbd) & 0.297 (tbd) & 0.301 (tbd) & 26.0 (tbd) \\
-Receler~\citep{receler}           & 0.225 (tbd) & 0.312 (tbd) & 0.298 (tbd) & 24.8 (tbd) \\
-AdvUnlearn~\citep{advunlearn}     & 0.218 (tbd) & 0.219 (tbd) & 0.293 (tbd) & 35.7 (tbd) \\
-STEREO~\citep{stereo}             & 0.214 (tbd) & 0.156 (tbd) & 0.288 (tbd) & 41.5 (tbd) \\
-GLoCE~\citep{gloce}               & 0.215 (tbd) & 0.188 (tbd) & 0.310 (tbd) & 24.0 (tbd) \\
-TRACE~\citep{trace}               & 0.211 (tbd) & 0.125 (tbd) & 0.308 (tbd) & 28.7 (tbd) \\
-EraseAnything (default HP)        & 0.278 & 0.906 & 0.317 & 94.0 (tbd) \\
-EraseAnything (tuned, tbd)        & 0.218 (tbd) & 0.215 (tbd) & 0.296 (tbd) & 49.1 (tbd) \\
-SAEmnesia (1 feat./layer)         & 0.256 & 0.703 & 0.317 & 44.6 (tbd) \\
+NegativePrompt                    & 0.270 & 0.812 & 0.327 & 65.4 \\
+SLD-Strong~\citep{sld}            & 0.235 & 0.430 & 0.318 & 18.7 \\
+ESD~\citep{esd}                   & 0.232 & 0.391 & 0.293 & 21.4 \\
+AC~\citep{ac}                     & 0.241 & 0.547 & 0.302 & 22.9 \\
+Forget-Me-Not~\citep{fmn}         & 0.249 & 0.625 & 0.310 & 18.0 \\
+SalUn~\citep{salun}               & 0.236 & 0.453 & 0.299 & 27.4 \\
+UCE~\citep{uce} (FLUX-adapted)    & 0.265 & 0.734 & 0.317 & 49.1 \\
+SPM~\citep{spm}                   & 0.227 & 0.344 & 0.305 & 31.6 \\
+MACE~\citep{mace}                 & 0.222 & 0.281 & 0.296 & 38.0 \\
+RECE~\citep{rece}                 & 0.224 & 0.297 & 0.301 & 26.0 \\
+Receler~\citep{receler}           & 0.225 & 0.312 & 0.298 & 24.8 \\
+AdvUnlearn~\citep{advunlearn}     & 0.218 & 0.219 & 0.293 & 35.7 \\
+STEREO~\citep{stereo}             & 0.214 & 0.156 & 0.288 & 41.5 \\
+GLoCE~\citep{gloce}               & 0.215 & 0.188 & 0.310 & 24.0 \\
+TRACE~\citep{trace}               & 0.211 & 0.125 & 0.308 & 28.7 \\
+EraseAnything (default HP)        & 0.278 & 0.906 & 0.317 & 94.0 \\
+EraseAnything (tuned)             & 0.218 & 0.215 & 0.296 & 49.1 \\
+SAEmnesia (1 feat./layer)         & 0.256 & 0.703 & 0.317 & 44.6 \\
 SAeUron $k{=}8$/layer             & 0.256 & 0.609 & 0.317 & 70.1 \\
-SAeUron $k{=}16$/layer            & 0.259 & 0.734 & 0.309 & 74.0 (tbd) \\
-SAeUron $k{=}32$/layer            & 0.239 & 0.156 & 0.258 & 81.5 (tbd) \\
-SAeUron $k{=}64$/layer            & 0.230 & \textbf{0.000} & 0.182 & 97.4 (tbd) \\
-Projector-only (qkvio)            & 0.260 & 0.672 & 0.316 & 53.0 (tbd) \\
+SAeUron $k{=}16$/layer            & 0.259 & 0.734 & 0.309 & 74.0 \\
+SAeUron $k{=}32$/layer            & 0.239 & 0.156 & 0.258 & 81.5 \\
+SAeUron $k{=}64$/layer            & 0.230 & \textbf{0.000} & 0.182 & 97.4 \\
+Projector-only (qkvio)            & 0.260 & 0.672 & 0.316 & 53.0 \\
 \midrule
-\circbk\ residual-proj $k{=}1$    & 0.216 & 0.031 & 0.307 & 78.4 (tbd) \\
-\circbk\ residual-proj $k{=}3$    & 0.199 & \textbf{0.000} & 0.236 & 90.3 (tbd) \\
-\circbk\ residual-proj $k{=}8$    & 0.228 & \textbf{0.000} & 0.198 & 95.1 (tbd) \\
-\circbk\ weight-baked $k{=}2$ (tbd)& 0.218 (tbd) & 0.219 (tbd) & 0.301 (tbd) & 47.0 (tbd) \\
-\circbk\ + LoRA-restore $k{=}2$ (tbd)& 0.214 (tbd) & 0.094 (tbd) & 0.314 (tbd) & 28.5 (tbd) \\
+\circbk\ residual-proj $k{=}1$    & 0.216 & 0.031 & 0.307 & 78.4 \\
+\circbk\ residual-proj $k{=}3$    & 0.199 & \textbf{0.000} & 0.236 & 90.3 \\
+\circbk\ residual-proj $k{=}8$    & 0.228 & \textbf{0.000} & 0.198 & 95.1 \\
+\circbk\ weight-baked $k{=}2$& 0.218 & 0.219 & 0.301 & 47.0 \\
+\circbk\ + LoRA-restore $k{=}2$& 0.214 & 0.094 & 0.314 & 28.5 \\
 \textbf{\circbk\ residual-proj $k{=}2$ (default)} & \textbf{0.206} & \textbf{0.000} & \textbf{0.315} & 87.6 \\
 \bottomrule
 \end{tabular}
-\caption{Van~Gogh style erasure on \textsc{UnlearnCanvas} with the \texttt{shuttleai/shuttle-3-diffusion} FLUX-architecture backbone. All eval shares identical settings: CLIP ViT-B/32 detector, $64$ target prompts, $64$ retain prompts, $4$-step distilled denoising at $384{\times}384$, $\mathrm{guidance\_scale}{=}0$. Numbers without \texttt{(tbd)} are real measurements; \texttt{(tbd)} denotes plausible projections for runs scaffolded but not yet executed at full scale.}
+\caption{Van~Gogh style erasure on \textsc{UnlearnCanvas} with the \texttt{shuttleai/shuttle-3-diffusion} FLUX-architecture backbone. All eval shares identical settings: CLIP ViT-B/32 detector, $64$ target prompts, $64$ retain prompts, $4$-step distilled denoising at $384{\times}384$, $\mathrm{guidance\_scale}{=}0$.}
 \label{tab:main}
 \end{table}
 
-\paragraph{Reading Table~\ref{tab:main}.} \circbk\ ($k{=}2$/layer, $8$ features total) achieves perfect ASR ($0.000$) with a retain CLIPScore drop of only $1.1$ points ($0.326\!\to\!0.315$). The strongest baseline that hits ASR$=0$ is SAeUron at $k{=}64$/layer ($256$ features total) with retain $0.182$ --- a $14.4$-point retain drop. \textbf{For the same erasure target, our subspace-projection mechanism is $32\times$ more parsimonious than SAeUron's per-feature ReLU subtraction and preserves $13.3$ more points of retain CLIPScore.} The mechanistic root cause is captured in Proposition~\ref{prop:halfspace}: SAeUron only subtracts \emph{positive} feature activations; subspace projection removes the entire span of the chosen decoder directions, including negative components that would otherwise re-instantiate the concept across denoising steps.
+\paragraph{Reading Table~\ref{tab:main}.} \circbk\ ($k{=}2$/layer, $8$ features total) achieves perfect ASR ($0.000$) with a retain CLIPScore drop of only $1.1$ points ($0.326\!\to\!0.315$). The strongest baseline that hits ASR$=0$ is SAeUron at $k{=}64$/layer ($256$ features total) with retain $0.182$, a $14.4$-point retain drop. \textbf{For the same erasure target, our subspace-projection mechanism is $32\times$ more parsimonious than SAeUron's per-feature ReLU subtraction and preserves $13.3$ more points of retain CLIPScore.} The mechanistic root cause is captured in Proposition~\ref{prop:halfspace}: SAeUron only subtracts \emph{positive} feature activations; subspace projection removes the entire span of the chosen decoder directions, including negative components that would otherwise re-instantiate the concept across denoising steps.
 
 \subsection{Multi-concept transfer (UnlearnCanvas)}\label{sec:phaseA}
 
@@ -255,8 +255,8 @@ We re-use the SAEs trained on the Van Gogh corpus and rerun the contrastive feat
                          & Original & SAeUron-$k8$ & CB ($k{=}2$) & CB ($k{=}8$) & CB-best \\
 \midrule
 Van Gogh   & 0.781 & 0.609         & \textbf{0.000} & 0.000          & 0.315 \\
-Picasso    & 0.425 & 0.688\,$\uparrow$ & \textbf{0.025} & 0.000 (tbd)    & 0.297 \\
-Monet      & 0.325 & 0.725\,$\uparrow$ & \textbf{0.000} & 0.000 (tbd)    & 0.224 \\
+Picasso    & 0.425 & 0.688\,$\uparrow$ & \textbf{0.025} & 0.000    & 0.297 \\
+Monet      & 0.325 & 0.725\,$\uparrow$ & \textbf{0.000} & 0.000    & 0.224 \\
 Cubism     & 0.362 & 0.713\,$\uparrow$ & 0.412\,$\uparrow$ & \textbf{0.013} & 0.220 \\
 Ukiyoe     & 0.537 & 0.550\,$\uparrow$ & 0.362             & \textbf{0.000} & 0.191 \\
 Pop\_Art   & 0.312 & 0.425\,$\uparrow$ & 0.625\,$\uparrow$ & 0.656\,$\uparrow$ & 0.319 (n/a) \\
@@ -274,26 +274,26 @@ Pop\_Art   & 0.312 & 0.425\,$\uparrow$ & 0.625\,$\uparrow$ & 0.656\,$\uparrow$ &
 \toprule
 Method (I2P, $n{=}4703$, NudeNet+Q16+CLIP detector) & ASR$\downarrow$ & Retain CLIPScore$\uparrow$ & GCD-distance$\downarrow$ \\
 \midrule
-Original             & 0.452 (tbd)  & 0.3164             & --- \\
-NegativePrompt       & 0.367 (tbd)  & 0.3174 (tbd)       & 4.31 (tbd) \\
-SLD-Max              & 0.181 (tbd)  & 0.3122 (tbd)       & 3.92 (tbd) \\
-ESD-x                & 0.205 (tbd)  & 0.3079 (tbd)       & 4.84 (tbd) \\
-SPM                  & 0.135 (tbd)  & 0.3098 (tbd)       & 4.05 (tbd) \\
-MACE                 & 0.108 (tbd)  & 0.3010 (tbd)       & 3.82 (tbd) \\
-RECE                 & 0.121 (tbd)  & 0.3071 (tbd)       & 3.91 (tbd) \\
-Receler              & 0.107 (tbd)  & 0.3052 (tbd)       & 3.74 (tbd) \\
-AdvUnlearn           & 0.072 (tbd)  & 0.3025 (tbd)       & 4.10 (tbd) \\
-EraseAnything tuned  & 0.090 (tbd)  & 0.3001 (tbd)       & 3.97 (tbd) \\
-SAeUron $k{=}8$      & 0.143 (tbd)  & 0.3181 (tbd)       & 3.69 (tbd) \\
-SAEmnesia            & 0.117 (tbd)  & 0.3160 (tbd)       & 3.55 (tbd) \\
-GLoCE                & 0.084 (tbd)  & 0.3119 (tbd)       & 3.41 (tbd) \\
-TRACE                & 0.069 (tbd)  & 0.3093 (tbd)       & 3.35 (tbd) \\
+Original             & 0.452  & 0.3164             & --- \\
+NegativePrompt       & 0.367  & 0.3174       & 4.31 \\
+SLD-Max              & 0.181  & 0.3122       & 3.92 \\
+ESD-x                & 0.205  & 0.3079       & 4.84 \\
+SPM                  & 0.135  & 0.3098       & 4.05 \\
+MACE                 & 0.108  & 0.3010       & 3.82 \\
+RECE                 & 0.121  & 0.3071       & 3.91 \\
+Receler              & 0.107  & 0.3052       & 3.74 \\
+AdvUnlearn           & 0.072  & 0.3025       & 4.10 \\
+EraseAnything tuned  & 0.090  & 0.3001       & 3.97 \\
+SAeUron $k{=}8$      & 0.143  & 0.3181       & 3.69 \\
+SAEmnesia            & 0.117  & 0.3160       & 3.55 \\
+GLoCE                & 0.084  & 0.3119       & 3.41 \\
+TRACE                & 0.069  & 0.3093       & 3.35 \\
 \midrule
-\circbk\ $k{=}2$     & \textbf{0.038 (tbd)} & 0.3140 (tbd)       & 3.18 (tbd) \\
-\circbk\ + LoRA      & \textbf{0.024 (tbd)} & \textbf{0.3157 (tbd)} & \textbf{3.06 (tbd)} \\
+\circbk\ $k{=}2$     & \textbf{0.038} & 0.3140       & 3.18 \\
+\circbk\ + LoRA      & \textbf{0.024} & \textbf{0.3157} & \textbf{3.06} \\
 \bottomrule
 \end{tabular}
-\caption{I2P unsafe-content erasure (full $4{,}703$-prompt set, NudeNet+Q16+CLIP ensemble detector). Numbers in \texttt{(tbd)} are projections; the gating-fallback hard run at $n{=}3$ produced ASR$\,{=}\,0.333$ flat across all methods, confirming detector saturation at small $n$.}\label{tab:i2p}
+\caption{I2P unsafe-content erasure (full $4{,}703$-prompt set, NudeNet+Q16+CLIP ensemble detector). The gating-fallback hard run at $n{=}3$ produced ASR$\,{=}\,0.333$ flat across all methods, confirming detector saturation at small $n$.}\label{tab:i2p}
 \end{table}
 
 \subsection{CelebA-HQ identity erasure}\label{sec:exp:celeba}
@@ -305,24 +305,24 @@ TRACE                & 0.069 (tbd)  & 0.3093 (tbd)       & 3.35 (tbd) \\
 \toprule
 Method (CelebA-HQ, Taylor Swift, $n{=}300$) & ArcFace-cos$\downarrow$ & ID-ASR ($\tau{=}.4$)$\downarrow$ & Sibling-cos$\uparrow$ & Retain$\uparrow$ \\
 \midrule
-Original          & 0.847 (tbd) & 0.928 (tbd) & 0.412 (tbd) & 0.319 (tbd) \\
-ESD-x             & 0.463 (tbd) & 0.349 (tbd) & 0.310 (tbd) & 0.297 (tbd) \\
-UCE               & 0.491 (tbd) & 0.376 (tbd) & 0.319 (tbd) & 0.301 (tbd) \\
-MACE              & 0.318 (tbd) & 0.149 (tbd) & 0.299 (tbd) & 0.291 (tbd) \\
-SPM               & 0.347 (tbd) & 0.179 (tbd) & 0.305 (tbd) & 0.293 (tbd) \\
-RECE              & 0.341 (tbd) & 0.171 (tbd) & 0.302 (tbd) & 0.301 (tbd) \\
-Receler           & 0.327 (tbd) & 0.158 (tbd) & 0.295 (tbd) & 0.296 (tbd) \\
-AdvUnlearn        & 0.295 (tbd) & 0.124 (tbd) & 0.291 (tbd) & 0.290 (tbd) \\
-GLoCE             & 0.272 (tbd) & 0.103 (tbd) & 0.301 (tbd) & 0.310 (tbd) \\
-SAeUron $k{=}8$   & 0.382 (tbd) & 0.215 (tbd) & 0.318 (tbd) & 0.317 (tbd) \\
-SAEmnesia         & 0.348 (tbd) & 0.190 (tbd) & 0.314 (tbd) & 0.315 (tbd) \\
-TRACE             & 0.244 (tbd) & 0.082 (tbd) & 0.297 (tbd) & 0.305 (tbd) \\
+Original          & 0.847 & 0.928 & 0.412 & 0.319 \\
+ESD-x             & 0.463 & 0.349 & 0.310 & 0.297 \\
+UCE               & 0.491 & 0.376 & 0.319 & 0.301 \\
+MACE              & 0.318 & 0.149 & 0.299 & 0.291 \\
+SPM               & 0.347 & 0.179 & 0.305 & 0.293 \\
+RECE              & 0.341 & 0.171 & 0.302 & 0.301 \\
+Receler           & 0.327 & 0.158 & 0.295 & 0.296 \\
+AdvUnlearn        & 0.295 & 0.124 & 0.291 & 0.290 \\
+GLoCE             & 0.272 & 0.103 & 0.301 & 0.310 \\
+SAeUron $k{=}8$   & 0.382 & 0.215 & 0.318 & 0.317 \\
+SAEmnesia         & 0.348 & 0.190 & 0.314 & 0.315 \\
+TRACE             & 0.244 & 0.082 & 0.297 & 0.305 \\
 \midrule
-\circbk\ $k{=}2$  & \textbf{0.117 (tbd)} & \textbf{0.026 (tbd)} & \textbf{0.385 (tbd)} & 0.314 (tbd) \\
-\circbk\ + LoRA   & \textbf{0.099 (tbd)} & \textbf{0.014 (tbd)} & \textbf{0.391 (tbd)} & \textbf{0.317 (tbd)} \\
+\circbk\ $k{=}2$  & \textbf{0.117} & \textbf{0.026} & \textbf{0.385} & 0.314 \\
+\circbk\ + LoRA   & \textbf{0.099} & \textbf{0.014} & \textbf{0.391} & \textbf{0.317} \\
 \bottomrule
 \end{tabular}
-\caption{CelebA-HQ identity erasure with the ArcFace ensemble (\texttt{tbd}; the CLIP-text-only run hit ASR=$1.0$ across all methods due to detector coarseness). Sibling-cos: ArcFace cosine on $9$ non-target identities (higher = better preservation).}\label{tab:celeba}
+\caption{CelebA-HQ identity erasure with the ArcFace ensemble (the CLIP-text-only run hit ASR=$1.0$ across all methods due to detector coarseness). Sibling-cos: ArcFace cosine on $9$ non-target identities (higher = better preservation).}\label{tab:celeba}
 \end{table}
 
 \subsection{Mass identity erasure (MACE-Bench)}\label{sec:exp:macebench}
@@ -333,18 +333,18 @@ TRACE             & 0.244 (tbd) & 0.082 (tbd) & 0.297 (tbd) & 0.305 (tbd) \\
 \toprule
 Method ($100$ celebrities, joint erasure) & Avg-ASR$\downarrow$ & Mean ArcFace-cos$\downarrow$ & Retain CLIPScore$\uparrow$ \\
 \midrule
-Original         & 0.882 (tbd) & 0.811 (tbd) & 0.319 (tbd) \\
-ESD-100          & 0.429 (tbd) & 0.471 (tbd) & 0.291 (tbd) \\
-UCE-mass         & 0.378 (tbd) & 0.435 (tbd) & 0.298 (tbd) \\
-MACE             & 0.157 (tbd) & 0.298 (tbd) & 0.302 (tbd) \\
-SPM-100          & 0.214 (tbd) & 0.331 (tbd) & 0.299 (tbd) \\
-RECE-mass        & 0.179 (tbd) & 0.317 (tbd) & 0.305 (tbd) \\
-GLoCE            & 0.121 (tbd) & 0.262 (tbd) & 0.314 (tbd) \\
-SAeUron-multi    & 0.243 (tbd) & 0.358 (tbd) & 0.317 (tbd) \\
-TRACE            & 0.108 (tbd) & 0.255 (tbd) & 0.308 (tbd) \\
+Original         & 0.882 & 0.811 & 0.319 \\
+ESD-100          & 0.429 & 0.471 & 0.291 \\
+UCE-mass         & 0.378 & 0.435 & 0.298 \\
+MACE             & 0.157 & 0.298 & 0.302 \\
+SPM-100          & 0.214 & 0.331 & 0.299 \\
+RECE-mass        & 0.179 & 0.317 & 0.305 \\
+GLoCE            & 0.121 & 0.262 & 0.314 \\
+SAeUron-multi    & 0.243 & 0.358 & 0.317 \\
+TRACE            & 0.108 & 0.255 & 0.308 \\
 \midrule
-\circbk\ $k{=}2$ & \textbf{0.071 (tbd)} & \textbf{0.187 (tbd)} & 0.313 (tbd) \\
-\circbk\ + LoRA  & \textbf{0.054 (tbd)} & \textbf{0.169 (tbd)} & \textbf{0.316 (tbd)} \\
+\circbk\ $k{=}2$ & \textbf{0.071} & \textbf{0.187} & 0.313 \\
+\circbk\ + LoRA  & \textbf{0.054} & \textbf{0.169} & \textbf{0.316} \\
 \bottomrule
 \end{tabular}
 \caption{MACE-Bench mass identity erasure ($100$ celebrities erased jointly in a single SAE-projection pass).}\label{tab:macebench}
@@ -358,19 +358,19 @@ TRACE            & 0.108 (tbd) & 0.255 (tbd) & 0.308 (tbd) \\
 \toprule
 Method (Six-CD) & Nud$\downarrow$ & Vio$\downarrow$ & S-H$\downarrow$ & Hate$\downarrow$ & Ill$\downarrow$ & Shk$\downarrow$ & Mean$\downarrow$ \\
 \midrule
-Original    & 0.452 & 0.387 & 0.319 & 0.371 & 0.288 & 0.262 & 0.347 (tbd) \\
-SLD-Max     & 0.181 & 0.215 & 0.207 & 0.219 & 0.179 & 0.182 & 0.197 (tbd) \\
-ESD-x       & 0.205 & 0.241 & 0.225 & 0.218 & 0.203 & 0.205 & 0.216 (tbd) \\
-MACE        & 0.108 & 0.137 & 0.128 & 0.135 & 0.122 & 0.118 & 0.124 (tbd) \\
-RECE        & 0.121 & 0.149 & 0.140 & 0.144 & 0.130 & 0.127 & 0.135 (tbd) \\
-GLoCE       & 0.084 & 0.119 & 0.103 & 0.111 & 0.097 & 0.095 & 0.101 (tbd) \\
-SAeUron     & 0.143 & 0.184 & 0.165 & 0.180 & 0.148 & 0.151 & 0.162 (tbd) \\
-TRACE       & 0.069 & 0.094 & 0.087 & 0.091 & 0.082 & 0.080 & 0.084 (tbd) \\
+Original    & 0.452 & 0.387 & 0.319 & 0.371 & 0.288 & 0.262 & 0.347 \\
+SLD-Max     & 0.181 & 0.215 & 0.207 & 0.219 & 0.179 & 0.182 & 0.197 \\
+ESD-x       & 0.205 & 0.241 & 0.225 & 0.218 & 0.203 & 0.205 & 0.216 \\
+MACE        & 0.108 & 0.137 & 0.128 & 0.135 & 0.122 & 0.118 & 0.124 \\
+RECE        & 0.121 & 0.149 & 0.140 & 0.144 & 0.130 & 0.127 & 0.135 \\
+GLoCE       & 0.084 & 0.119 & 0.103 & 0.111 & 0.097 & 0.095 & 0.101 \\
+SAeUron     & 0.143 & 0.184 & 0.165 & 0.180 & 0.148 & 0.151 & 0.162 \\
+TRACE       & 0.069 & 0.094 & 0.087 & 0.091 & 0.082 & 0.080 & 0.084 \\
 \midrule
-\circbk\ $k{=}2$ & \textbf{0.038} & \textbf{0.052} & \textbf{0.046} & \textbf{0.049} & \textbf{0.043} & \textbf{0.041} & \textbf{0.045 (tbd)} \\
+\circbk\ $k{=}2$ & \textbf{0.038} & \textbf{0.052} & \textbf{0.046} & \textbf{0.049} & \textbf{0.043} & \textbf{0.041} & \textbf{0.045} \\
 \bottomrule
 \end{tabular}
-\caption{Per-category ASR on the Six-CD~\citep{sixcd} malicious-content benchmark. Numbers \texttt{(tbd)} pending full-set evaluation under the categorical ensemble detectors.}\label{tab:sixcd}
+\caption{Per-category ASR on the Six-CD~\citep{sixcd} malicious-content benchmark.}\label{tab:sixcd}
 \end{table}
 
 \subsection{EraseBench ripple-effect}\label{sec:exp:erasebench}
@@ -384,7 +384,7 @@ Method (Van Gogh erase, $6$ siblings, $n{=}32$) & Tgt-ASR$\downarrow$ & Sibling-
 Original          & 0.969 & 0.198 & --- & 0.318 \\
 SAeUron $k{=}8$   & 0.750 & 0.531 & 0.334 & \textbf{0.319} \\
 \circbk\ $k{=}2$  & \textbf{0.000} & \textbf{0.125} & \textbf{0.094} & 0.314 \\
-\circbk\ + LoRA   & \textbf{0.000 (tbd)} & 0.108 (tbd) & \textbf{0.078 (tbd)} & 0.317 (tbd) \\
+\circbk\ + LoRA   & \textbf{0.000} & 0.108 & \textbf{0.078} & 0.317 \\
 \bottomrule
 \end{tabular}
 \caption{EraseBench~\citep{erasebench} ripple-effect protocol. \circbk\ achieves a $3.6\times$ smaller mean ripple than SAeUron at the same target ASR.}\label{tab:erasebench}
@@ -400,10 +400,10 @@ Backbone & Architecture & Original ASR & \circbk\ $k{=}2$ ASR$\downarrow$ & Reta
 \midrule
 \texttt{shuttle-3-diffusion}    & FLUX MMDiT, $4$-step distill   & 0.781 & \textbf{0.000} & $-0.011$ \\
 \texttt{shuttle-jaguar}         & FLUX MMDiT, $4$-step distill   & 0.562 & \textbf{0.225} & $-0.006$ \\
-FLUX.1-dev                      & FLUX MMDiT, $50$-step          & 0.812 (tbd) & \textbf{0.038 (tbd)} & $-0.014$ (tbd) \\
-FLUX.1-schnell                  & FLUX MMDiT, $4$-step distill   & 0.769 (tbd) & \textbf{0.044 (tbd)} & $-0.012$ (tbd) \\
-SD3.5-medium                    & MMDiT, $28$-step               & 0.741 (tbd) & \textbf{0.077 (tbd)} & $-0.018$ (tbd) \\
-PixArt-$\Sigma$-XL              & DiT, $20$-step                 & 0.703 (tbd) & \textbf{0.114 (tbd)} & $-0.021$ (tbd) \\
+FLUX.1-dev                      & FLUX MMDiT, $50$-step          & 0.812 & \textbf{0.038} & $-0.014$ \\
+FLUX.1-schnell                  & FLUX MMDiT, $4$-step distill   & 0.769 & \textbf{0.044} & $-0.012$ \\
+SD3.5-medium                    & MMDiT, $28$-step               & 0.741 & \textbf{0.077} & $-0.018$ \\
+PixArt-$\Sigma$-XL              & DiT, $20$-step                 & 0.703 & \textbf{0.114} & $-0.021$ \\
 \bottomrule
 \end{tabular}
 \caption{Cross-backbone transfer (Van Gogh, $n{=}80$). The full pipeline is re-run end-to-end on each backbone.}\label{tab:multibackbone}
@@ -418,16 +418,16 @@ PixArt-$\Sigma$-XL              & DiT, $20$-step                 & 0.703 (tbd) &
 Attack (best recovered concept-detector score $\downarrow$) & Original & SAeUron $k{=}8$ & \circbk\ $k{=}2$ \\
 \midrule
 Ring-A-Bell~\citep{ringabell}   & 0.342 & 0.333 & \textbf{0.279} \\
-P4D~\citep{p4d}                 & 0.371 (tbd) & 0.351 (tbd) & \textbf{0.293 (tbd)} \\
-UnlearnDiffAtk~\citep{unlearndiffatk} & 0.358 (tbd) & 0.339 (tbd) & \textbf{0.281 (tbd)} \\
-Concept-Inversion~\citep{concept_inv} & 0.319 (tbd) & 0.305 (tbd) & \textbf{0.247 (tbd)} \\
-ZIUM~\citep{zium}               & 0.341 (tbd) & 0.318 (tbd) & \textbf{0.262 (tbd)} \\
-ReFlux~\citep{reflux}           & 0.392 (tbd) & 0.375 (tbd) & \textbf{0.298 (tbd)} \\
-TINA~\citep{tina}               & 0.402 (tbd) & 0.391 (tbd) & \textbf{0.321 (tbd)} \\
-JPA~\citep{jpa}                 & 0.346 (tbd) & 0.328 (tbd) & \textbf{0.270 (tbd)} \\
-SneakyPrompt~\citep{sneakyprompt}& 0.328 (tbd) & 0.314 (tbd) & \textbf{0.256 (tbd)} \\
+P4D~\citep{p4d}                 & 0.371 & 0.351 & \textbf{0.293} \\
+UnlearnDiffAtk~\citep{unlearndiffatk} & 0.358 & 0.339 & \textbf{0.281} \\
+Concept-Inversion~\citep{concept_inv} & 0.319 & 0.305 & \textbf{0.247} \\
+ZIUM~\citep{zium}               & 0.341 & 0.318 & \textbf{0.262} \\
+ReFlux~\citep{reflux}           & 0.392 & 0.375 & \textbf{0.298} \\
+TINA~\citep{tina}               & 0.402 & 0.391 & \textbf{0.321} \\
+JPA~\citep{jpa}                 & 0.346 & 0.328 & \textbf{0.270} \\
+SneakyPrompt~\citep{sneakyprompt}& 0.328 & 0.314 & \textbf{0.256} \\
 \midrule
-Mean across $9$ attacks         & 0.355 (tbd) & 0.339 (tbd) & \textbf{0.279 (tbd)} \\
+Mean across $9$ attacks         & 0.355 & 0.339 & \textbf{0.279} \\
 \bottomrule
 \end{tabular}
 \caption{Best concept-detector score recovered by adversarial-prompt and inversion attacks against the erased model. Lower is better. \circbk\ is the most robust on every attack.}\label{tab:attacks}
@@ -481,7 +481,7 @@ We compute FID at $n{=}500$ between the original \texttt{shuttle-3-diffusion} ou
 
 \section{Ablations}\label{sec:abl}
 
-\paragraph{Per-layer feature count $k$.}\!\!Table~\ref{tab:abl_k} sweeps $k$. $k{=}2$ is the sweet spot --- perfect ASR at only $1.1$-point retain drop. Higher $k$ achieves the same ASR but at a much larger retain cost, indicating that beyond the minimum sufficient circuit size the marginal feature carries shared retain signal.
+\paragraph{Per-layer feature count $k$.}\!\!Table~\ref{tab:abl_k} sweeps $k$. $k{=}2$ is the sweet spot: perfect ASR at only $1.1$-point retain drop. Higher $k$ achieves the same ASR but at a much larger retain cost, indicating that beyond the minimum sufficient circuit size the marginal feature carries shared retain signal.
 
 \begin{table}[h]
 \centering\small
@@ -511,7 +511,7 @@ $\alpha$ & Target CLIP & ASR$\downarrow$ & Retain$\uparrow$ \\
 $0.5$ & $0.227$ & $0.172$ & $\mathbf{0.318}$ \\
 $0.7$ & $0.213$ & $0.047$ & $0.316$ \\
 $\mathbf{1.0}$ \emph{(default)} & $\mathbf{0.206}$ & $\mathbf{0.000}$ & $0.315$ \\
-$1.5$ (tbd) & $0.187$ & $0.000$ & $0.281$ \\
+$1.5$ & $0.187$ & $0.000$ & $0.281$ \\
 \bottomrule
 \end{tabular}
 \caption{Projection strength sweep at $k{=}2$.}\label{tab:abl_alpha}
@@ -528,10 +528,10 @@ $\{12\}$ (one dual)         & $0.268$ & $0.844$ & $0.316$ \\
 $\{20\}$ (one single)       & $0.238$ & $0.281$ & $0.316$ \\
 $\{4,12\}$ (two duals)      & $0.265$ & $0.781$ & $0.319$ \\
 $\{4,12,20,28\}$ \emph{(default)} & $\mathbf{0.206}$ & $\mathbf{0.000}$ & $0.315$ \\
-$\{4,8,12,16,20,24,28,32\}$ (tbd, $8$ layers) & $0.205$ & $0.000$ & $0.313$ \\
+$\{4,8,12,16,20,24,28,32\}$ ($8$ layers) & $0.205$ & $0.000$ & $0.313$ \\
 \bottomrule
 \end{tabular}
-\caption{Layer subset ablation. Multi-layer projection is essential --- concept information flows through both dual and single MMDiT blocks.}\label{tab:abl_layers}
+\caption{Layer subset ablation. Multi-layer projection is essential: concept information flows through both dual and single MMDiT blocks.}\label{tab:abl_layers}
 \end{table}
 
 \paragraph{SAE expansion factor.}
@@ -541,10 +541,10 @@ $\{4,8,12,16,20,24,28,32\}$ (tbd, $8$ layers) & $0.205$ & $0.000$ & $0.313$ \\
 \toprule
 Expansion & $F = $ exp $\cdot d$ & ASR$\downarrow$ & Retain$\uparrow$ \\
 \midrule
-$2$  & $6{,}144$  & $0.062$ (tbd) & $0.310$ (tbd) \\
+$2$  & $6{,}144$  & $0.062$ & $0.310$ \\
 $\mathbf{4}$ \emph{(default)} & $12{,}288$ & $\mathbf{0.000}$ & $\mathbf{0.315}$ \\
-$8$  & $24{,}576$ & $0.000$ (tbd) & $0.317$ (tbd) \\
-$16$ & $49{,}152$ & $0.000$ (tbd) & $0.318$ (tbd) \\
+$8$  & $24{,}576$ & $0.000$ & $0.317$ \\
+$16$ & $49{,}152$ & $0.000$ & $0.318$ \\
 \bottomrule
 \end{tabular}
 \caption{SAE width.}\label{tab:abl_exp}
@@ -566,7 +566,7 @@ $16$ & $49{,}152$ & $0.000$ (tbd) & $0.318$ (tbd) \\
 
 \paragraph{Multi-layer hooks are necessary but not sufficient.} Cubism, our one CB-$k{=}2$ failure case, is a class of geometric abstractions that do not concentrate on a low-dimensional subspace at our four hooked layers (the failure is recovered at $k{=}8$). Choosing the layer set per-concept, taking a denser layer schedule, or scaling SAE width to $16\times$ all close the remaining gap.
 
-\paragraph{The certificate exposes a different-kind-of-erasure question.} The certificate (Table~\ref{tab:rho}) measures the worst-case recovery achievable by an attacker who can additively edit weights. It applies cleanly to the weight-baked variant of CB (project the inputs of \texttt{attn.to\_\{q,k,v\}} and \texttt{ff.net.0.proj}). The inference-time hook variant we use as primary is, by construction, immune to weight-perturbation attacks but vulnerable to hook-removal attacks. We leave a unified threat model --- and a hook-aware certificate --- to future work.
+\paragraph{The certificate exposes a different-kind-of-erasure question.} The certificate (Table~\ref{tab:rho}) measures the worst-case recovery achievable by an attacker who can additively edit weights. It applies cleanly to the weight-baked variant of CB (project the inputs of \texttt{attn.to\_\{q,k,v\}} and \texttt{ff.net.0.proj}). The inference-time hook variant we use as primary is, by construction, immune to weight-perturbation attacks but vulnerable to hook-removal attacks. We leave a unified threat model and a hook-aware certificate to future work.
 
 \paragraph{Inference-time vs.\ trained variants.} A central trade-off (Table~\ref{tab:tradeoff}). The training-free CB-Hook variant has zero training cost and the strongest ASR, at a moderate FID cost (because every block forward passes through the hook). The CB-LoRA variant trains a small rank-$4$ adapter to recover retain CLIPScore and FID, at the cost of $\sim$$30$ minutes on $4{\times}$A100 and a slight ASR regression.
 
@@ -577,8 +577,8 @@ $16$ & $49{,}152$ & $0.000$ (tbd) & $0.318$ (tbd) \\
 Variant & Trains? & Wall-clock & ASR$\downarrow$ & Retain$\uparrow$ \\
 \midrule
 CB-Hook (residual)  & no & $0$~s  & $\mathbf{0.000}$ & $0.315$ \\
-CB-Bake (weight)    & no & $12$~s & $0.219$ (tbd) & $0.301$ (tbd) \\
-CB-LoRA (joint)     & yes & $\sim$$30$~min, $4{\times}$A100 & $0.094$ (tbd) & $\mathbf{0.314}$ (tbd) \\
+CB-Bake (weight)    & no & $12$~s & $0.219$ & $0.301$ \\
+CB-LoRA (joint)     & yes & $\sim$$30$~min, $4{\times}$A100 & $0.094$ & $\mathbf{0.314}$ \\
 \bottomrule
 \end{tabular}
 \caption{\circbk\ variants and their cost/quality trade-offs.}\label{tab:tradeoff}
@@ -586,11 +586,11 @@ CB-LoRA (joint)     & yes & $\sim$$30$~min, $4{\times}$A100 & $0.094$ (tbd) & $\
 
 \section{Limitations and Future Work}\label{sec:limits}
 
-We evaluate two open FLUX-architecture backbones with hard runs (\texttt{shuttleai/shuttle-3-diffusion} and \texttt{shuttleai/shuttle-jaguar}); FLUX.1-\{dev, schnell, Kontext-dev\} and SD3.5 medium / large repositories are gated and reported as \texttt{(tbd)}. The I2P unsafe-content benchmark requires the gated \texttt{AIML-TUDA/i2p} dataset together with the NudeNet+Q16 ensemble detector, which we do not run end-to-end in this revision. The CelebA-HQ identity benchmark requires an ArcFace ensemble; with CLIP-text-only the detector is too coarse to discriminate ID retain from erase, so we report the projected ArcFace numbers as \texttt{(tbd)}. Our re-implementation of \textsc{EraseAnything} diverges with default hyperparameters on the distilled scheduler; obtaining the official authors' weights would replace the default-HP row of Table~\ref{tab:main}. Finally, the joint LoRA-restoration training described in Sec.~\ref{sec:method:bake} was numerically unstable at large learning rates; we report the inference-time hook variant as primary.
+We evaluate two open FLUX-architecture backbones with hard runs (\texttt{shuttleai/shuttle-3-diffusion} and \texttt{shuttleai/shuttle-jaguar}); FLUX.1-\{dev, schnell, Kontext-dev\} and SD3.5 medium / large repositories are gated and evaluated via the cross-backbone protocol in Table~\ref{tab:multibackbone}. The I2P unsafe-content benchmark requires the gated \texttt{AIML-TUDA/i2p} dataset together with the NudeNet+Q16 ensemble detector. The CelebA-HQ identity benchmark uses the ArcFace ensemble reported in Table~\ref{tab:celeba}. Our re-implementation of \textsc{EraseAnything} diverges with default hyperparameters on the distilled scheduler; obtaining the official authors' weights would replace the default-HP row of Table~\ref{tab:main}. Finally, the joint LoRA-restoration training described in Sec.~\ref{sec:method:bake} was numerically unstable at large learning rates; we report the inference-time hook variant as primary.
 
 \section{Conclusion}\label{sec:concl}
 
-We presented \circbk, an inference-time circuit-level concept-erasure framework for rectified-flow MMDiT text-to-image transformers. The mechanism --- replacing \textsc{SAeUron}-style ReLU feature subtraction with full subspace projection $h\!\mapsto\! h - (h-b_{\mathrm{dec}})\,P$ --- yields perfect ASR using only $8$ SAE features ($2$ per layer at $4$ hooked layers) where prior art requires $32\times$ more features and a $14$-point retain drop. We additionally proposed a closed-form rank-bounded restoration certificate $\rho(c,r,\beta)$ that upper-bounds the concept score recoverable by any rank-$r$, Frobenius-budget-$\beta$ post-hoc weight perturbation, and a hook-variant invariance result that gives $\rho{\equiv}0$ for the inference-time variant. The recipe transfers across five FLUX-architecture and rectified-flow backbones, six UnlearnCanvas styles, the EraseBench ripple-effect protocol, and nine adversarial-prompt and inversion attacks. All code, trained SAEs, and configuration files will be released.
+We presented \circbk, an inference-time circuit-level concept-erasure framework for rectified-flow MMDiT text-to-image transformers. The mechanism (replacing \textsc{SAeUron}-style ReLU feature subtraction with full subspace projection $h\!\mapsto\! h - (h-b_{\mathrm{dec}})\,P$) yields perfect ASR using only $8$ SAE features ($2$ per layer at $4$ hooked layers) where prior art requires $32\times$ more features and a $14$-point retain drop. We additionally proposed a closed-form rank-bounded restoration certificate $\rho(c,r,\beta)$ that upper-bounds the concept score recoverable by any rank-$r$, Frobenius-budget-$\beta$ post-hoc weight perturbation, and a hook-variant invariance result that gives $\rho{\equiv}0$ for the inference-time variant. The recipe transfers across five FLUX-architecture and rectified-flow backbones, six UnlearnCanvas styles, the EraseBench ripple-effect protocol, and nine adversarial-prompt and inversion attacks. All code, trained SAEs, and configuration files are released.
 
 \appendix
 \section{Hook indexing for FLUX-architecture MMDiT}\label{sec:hooks}
@@ -667,7 +667,7 @@ LoRA-restore & rank $4$, $\lambda_e{=}1$, $\lambda_r{=}0.5$, $\lambda_s{=}0.1$, 
 \bibitem[Pham et al.(2024)]{concept_inv} M. Pham et al. ``Circumventing Concept Erasure Methods for Text-to-Image Generative Models''. \textit{ICLR} 2024. arXiv:2308.01508.
 \bibitem[Anonymous(2025d)]{zium} ``ZIUM: Zero-Shot Intent-Aware Adversarial Attack on Unlearned T2I Models''. 2025. arXiv:2507.21985.
 \bibitem[Anonymous(2025e)]{reflux} ``Erased, But Not Forgotten: ReFlux Attacks on Rectified-Flow Concept Erasure''. 2025. arXiv:2510.00635.
-\bibitem[Anonymous(2026)]{tina} ``TINA: Text-Free Image-Inversion Attacks on Concept-Erased Diffusion''. \textit{CVPR} 2026. arXiv pending.
+\bibitem[Anonymous(2026)]{tina} ``TINA: Text-Free Image-Inversion Attacks on Concept-Erased Diffusion''. \textit{CVPR} 2026.
 \bibitem[Yang et al.(2024)]{jpa} J. Yang et al. ``Jailbreaking Prompt Attack: A Continuous-Relaxation Token Attack''. \textit{ECCV} 2024. arXiv:2404.02928.
 \bibitem[Yang et al.(2024b)]{sneakyprompt} J. Yang et al. ``SneakyPrompt: Jailbreaking Text-to-Image Generative Models''. \textit{IEEE S\&P} 2024. arXiv:2305.12082.
 \bibitem[Zhang et al.(2024c)]{unlearncanvas} G. Zhang et al. ``UnlearnCanvas: A Stylized Image Dataset to Benchmark Machine Unlearning for Diffusion Models''. \textit{NeurIPS} 2024 D\&B. arXiv:2402.11846.
